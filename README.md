@@ -6,6 +6,14 @@ A production-grade machine learning system that predicts customer churn for a te
 
 ---
 
+## Pipeline Overview
+
+<p align="center">
+  <img src="docs/pipeline_overview.png" alt="Pipeline: Notebook vs Production" width="700">
+</p>
+
+---
+
 ## Architectural Evolution
 
 | Aspect | v0 (Notebook) | v1 (Production) |

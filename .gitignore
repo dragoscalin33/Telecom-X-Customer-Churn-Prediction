@@ -1,0 +1,49 @@
+# ── Python ────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# ── Environment ──────────────────────────────────────────────────────
+.env
+.venv/
+venv/
+env/
+
+# ── Data (large files — tracked via DVC or stored externally) ────────
+data/raw/*.csv
+data/processed/*.csv
+data/references/*.csv
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/references/.gitkeep
+
+# ── Model Artifacts ──────────────────────────────────────────────────
+models/artifacts/*.joblib
+models/plots/*.png
+mlruns/
+
+# ── Hydra outputs ────────────────────────────────────────────────────
+outputs/
+multirun/
+
+# ── IDE ──────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ── OS ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Jupyter ──────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+
+# ── Testing ──────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/

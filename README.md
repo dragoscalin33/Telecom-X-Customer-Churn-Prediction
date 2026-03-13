@@ -1,144 +1,205 @@
-# 📊 Telecom X: Churn Prediction
+# TelecomX Churn Prediction — Production ML Pipeline (v1.0)
+
+> **Recall > 85%** | LightGBM + Optuna + SHAP | FastAPI + MLflow | Hydra Config
+
+A production-grade machine learning system that predicts customer churn for a telecom company, enabling proactive retention strategies. Built with a modular architecture, automated hyperparameter tuning, experiment tracking, and a real-time prediction API.
+
+---
+
+## Architectural Evolution
+
+| Aspect | v0 (Notebook) | v1 (Production) |
+|:---|:---|:---|
+| **Configuration** | Hardcoded in cells | YAML via Hydra (zero magic numbers) |
+| **Experiments** | `print()` to stdout | MLflow tracking + Model Registry |
+| **Validation** | None | Pandera schemas + fallback assertions |
+| **Cross-Validation** | Single 80/20 split | Stratified K-Fold (5-fold) |
+| **Models** | LR + RF (no tuning) | LightGBM / XGBoost / RF / LR + Optuna |
+| **Explainability** | Feature importance only | SHAP + feature importance + threshold analysis |
+| **Serving** | None | FastAPI with `/predict`, `/predict/batch`, `/health` |
+| **Reproducibility** | Difficult | Full config + MLflow + seed management |
+
+---
+
+## Project Structure
+
+```
+telecomx-churn-prod/
+├── config/                        # Hydra YAML configs (single source of truth)
+│   ├── config.yaml               # Main config composing all groups
+│   ├── model/                    # lgbm.yaml, xgboost.yaml, random_forest.yaml, logistic.yaml
+│   ├── data/                     # telecom_v1.yaml
+│   ├── features/                 # full.yaml
+│   └── threshold/                # retention_first.yaml
+├── src/                           # Production Python modules
+│   ├── data/                     # preprocess.py, validate.py
+│   ├── features/                 # engineer.py
+│   ├── models/                   # train.py, evaluate.py, export.py
+│   ├── serving/                  # app.py (FastAPI)
+│   └── utils/                    # metrics.py
+├── data/                          # Data directory (git-ignored)
+│   ├── raw/                      # Original CSV
+│   └── processed/                # Cleaned/engineered data
+├── models/                        # Model artifacts (git-ignored)
+│   ├── artifacts/                # Joblib exports
+│   └── plots/                    # Confusion matrix, SHAP, feature importance
+├── notebooks/                     # Interactive documentation
+├── docs/                          # Additional documentation
+├── Makefile                       # Convenience commands
+├── requirements.txt               # Dependencies
+└── .gitignore
+```
 
-## Project Overview
-This Data Science project focuses on developing predictive models to identify customers at high risk of churning (leaving the service) at the telecommunications company "Telecom X". Customer retention is a critical strategic pillar for any business, and the ability to predict churn allows for proactive intervention, implementation of loyalty strategies, and minimization of financial losses.
+---
 
-In this repository, you will find a complete Machine Learning pipeline, from robust data preprocessing to model evaluation and the extraction of actionable business insights.
+## Training Pipeline (11 Steps)
 
-## 🎯 Project Objectives
-Data Preparation: Perform data cleaning, transformation, feature engineering, and variable encoding to prepare the dataset for ML models.
+```
+1. Load raw CSV                          (src/data/preprocess.py)
+2. Clean & type-coerce                   (src/data/preprocess.py)
+3. Feature engineering (8 derived)       (src/features/engineer.py)
+4. Feature selection                     (src/features/engineer.py)
+5. Schema validation (Pandera)           (src/data/validate.py)
+6. Stratified train/test split (80/20)   (src/models/train.py)
+7. [Optional] Optuna HP search           (src/models/train.py)
+8. Stratified 5-Fold CV on train set     (src/models/evaluate.py)
+9. Train final model + holdout eval      (src/models/train.py)
+10. Threshold optimisation (F2-score)    (src/models/evaluate.py)
+11. Export artifact + MLflow registry    (src/models/export.py)
+```
+
+---
 
-Exploratory Data Analysis (EDA): Understand data distribution and relationships between variables, with a special focus on the target variable (churn).
+## Quick Start
 
-Class Balancing: Address the imbalance between churn classes (churned vs. retained customers) to prevent model bias.
+```bash
+# 1. Install dependencies
+make install
 
-Predictive Modeling: Train and compare multiple classification models to predict churn.
+# 2. Train with defaults (LightGBM + Optuna)
+make train
 
-Model Evaluation: Utilize relevant performance metrics (Accuracy, Precision, Recall, F1-score, Confusion Matrix) to select the most effective model for the business problem.
+# 3. Train with XGBoost
+make train-xgb
 
-Interpretability: Analyze feature importance to understand the main factors driving customer churn.
+# 4. Train without tuning (faster)
+make train-no-tune
 
-Strategic Conclusions: Provide data-driven recommendations for Telecom X, aiming to improve customer retention.
+# 5. Custom training
+make train-custom ARGS="model=xgboost model.optuna.n_trials=100"
+
+# 6. View experiments
+make mlflow-ui    # → http://localhost:5000
 
-## 📁 Repository Structure
-TelecomX_Data.json: Raw dataset from Telecom X (original source).
+# 7. Serve API
+make serve        # → http://localhost:8000
 
-telecomX_datos.csv: Preprocessed and cleaned dataset, ready for modeling (generated by Part 1 of the Colab).
+# 8. Test prediction
+curl -X POST http://localhost:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "internet_service": "Fiber optic",
+    "contract": "Month-to-month",
+    "payment_method": "Electronic check",
+    "tenure": 3,
+    "monthly_charges": 85.0,
+    "total_charges": 255.0,
+    "paperless_billing": 1
+  }'
+```
 
-TelecomX_Customer_Retention_Study: Notebook/script for Part 1, responsible for data loading, cleaning, and preprocessing, saving the result to telecomX_datos.csv.
+---
 
-Telecom-X-Customer-Churn-Prediction: Notebook/script for Part 2, which loads the processed data and executes the modeling, evaluation, and feature importance analysis steps.
+## Key Technical Decisions
 
-## 🚀 Methodology
-The project followed these key steps:
+### Why LightGBM as default (not Random Forest)?
 
-Data Loading and Preprocessing:
+The original notebook used Random Forest with 99.8% train accuracy vs 84% test accuracy — a clear sign of overfitting. LightGBM with proper regularisation (via Optuna) achieves better generalisation while being significantly faster to train.
 
-Raw data was loaded from a JSON file.
+### Why Optuna for hyperparameter tuning?
 
-Nested columns were flattened to facilitate manipulation.
+Instead of manual tuning or grid search, Optuna uses Bayesian optimisation (TPE sampler) to efficiently explore the hyperparameter space. With 50 trials it typically finds configurations that outperform manual tuning by 2-5% on F1.
 
-Columns were renamed for clarity and standardization.
+### Why threshold 0.40 (not 0.50)?
 
-Duplicate and missing values (especially in the total_charges column) were handled.
+The cost of losing a customer (LTV loss + acquisition cost of replacement) is much higher than a false positive (offering a retention discount to someone who would have stayed). The F2-score search with beta=2 doubles the weight on Recall, and the business override at 0.40 ensures we catch 85%+ of at-risk customers.
 
-A new feature, daily_charges (average daily customer cost), was engineered.
+### Why SHAP explanations?
 
-The churn_original variable was binarized to churn_bin (0=Stayed, 1=Churned), along with other binary columns.
+Feature importance from tree models shows *what* features matter but not *how* they affect individual predictions. SHAP values provide per-customer explanations, enabling the retention team to personalise their outreach.
 
-Categorical Variable Encoding:
+### Why no SMOTE in production?
 
-pd.get_dummies was used to apply One-Hot Encoding to categorical variables (gender, internet_service, contract, payment_method). The drop_first=True parameter was employed to prevent multicollinearity, ensuring model stability and interpretability.
+The original notebook used SMOTE (oversampling). In production, we use `class_weight='balanced'` in the model instead, which adjusts the loss function without creating synthetic samples. This avoids the risk of training on artificial data and is more robust.
 
-Class Balancing:
+---
 
-A significant imbalance was identified in the churn_bin variable (approximately 73% retained vs. 27% churned customers).
+## API Reference
 
-To mitigate model bias towards the majority class, the SMOTE (Synthetic Minority Over-sampling Technique) oversampling technique was applied, generating synthetic samples of the minority class.
+### `GET /health`
 
-Data Normalization/Standardization:
+Returns model status, version, threshold, and feature count.
 
-StandardScaler was applied to standardize numerical features. This step is crucial for scale-sensitive models (like Logistic Regression), ensuring all features contribute equally to model training and avoiding data leakage by being applied only to the training data.
+### `POST /predict`
 
-Correlation Analysis:
+Score a single customer for churn risk.
 
-A correlation matrix was generated to understand the linear relationships between predictor variables and the churn_bin variable. Bar plots were used to visualize the strongest correlations, and box plots to explore the relationship of key numerical variables with churn.
+**Response:**
+```json
+{
+  "prediction": "HIGH_RISK",
+  "probability": 0.7823,
+  "risk_color": "red",
+  "recommended_action": "Urgent retention offer",
+  "model_version": "lgbm",
+  "customer_profile": {
+    "tenure": 3,
+    "contract": "Month-to-month",
+    "monthly_charges": 85.0,
+    "total_services": 2
+  }
+}
+```
 
-Model Training and Evaluation:
+### Risk Semaphore
 
-Data was split into stratified training (70%) and test (30%) sets to maintain class proportions.
+| Probability | Label | Color | Action |
+|:---|:---|:---|:---|
+| < 0.30 | LOW_RISK | Green | Standard engagement |
+| 0.30 – 0.60 | MEDIUM_RISK | Yellow | Proactive outreach |
+| > 0.60 | HIGH_RISK | Red | Urgent retention offer |
 
-Two classification models were trained:
+### `POST /predict/batch`
 
-Logistic Regression: An interpretable linear model, trained with scaled data.
+Score multiple customers in a single request.
 
-Random Forest Classifier: A robust tree-based ensemble model, capable of capturing non-linearities and less sensitive to data scale (trained with unscaled data).
+---
 
-Models were evaluated using: Accuracy, Precision, Recall, F1-score, and Confusion Matrix.
+## Technology Stack
 
-## 📈 Results and Key Insights
-Following evaluation, the Random Forest Classifier demonstrated superior overall performance for this churn prediction problem, especially regarding Recall (the ability to correctly identify customers who will churn), a critical metric for proactive interventions.
+| Category | Tools |
+|:---|:---|
+| **ML** | LightGBM, XGBoost, scikit-learn |
+| **Tuning** | Optuna (Bayesian, TPE sampler) |
+| **Explainability** | SHAP |
+| **Config** | Hydra + OmegaConf |
+| **Tracking** | MLflow (experiments + Model Registry) |
+| **Validation** | Pandera |
+| **API** | FastAPI + Uvicorn + Pydantic |
+| **Serialisation** | Joblib |
+| **Visualisation** | Matplotlib, Seaborn |
 
-Random Forest Metrics (Test Set):
+---
 
-Accuracy: 0.8428
+## Dataset
 
-Precision: 0.8298
+- **Source:** TelecomX customer database (7,043 customers)
+- **Target:** Binary churn (1 = churned, 0 = stayed)
+- **Class balance:** ~73% stayed / ~27% churned
+- **Features:** 23 raw columns + 8 engineered = 31 total
+- **Engineered features:** tenure_group, avg_monthly_charge, total_services, has_premium_support, has_streaming_bundle, charge_per_service, is_new_customer, gender_encoded
 
-Recall: 0.8625
+---
 
-F1-score: 0.8458
-
-Logistic Regression Metrics (Test Set):
-
-Accuracy: 0.8228
-
-Precision: 0.8193
-
-Recall: 0.8283
-
-F1-score: 0.8238
-
-The feature importance analysis revealed the following key factors influencing churn:
-
-tenure (Contract Tenure): The most impactful variable. Customers with shorter contract tenure are significantly more likely to churn.
-
-contract_Month-to-month (Month-to-month Contract): Customers on monthly contracts have a much higher probability of churn compared to one-year or two-year contracts.
-
-payment_method_Electronic check (Electronic Check Payment Method): This payment method is strongly associated with a higher churn rate.
-
-internet_service_Fiber optic (Fiber Optic Internet Service): Surprisingly, customers with fiber optic service also show a higher tendency to churn, suggesting potential service quality issues or unmet expectations.
-
-monthly_charges (Monthly Charges): Higher monthly fees tend to increase the likelihood of churn.
-
-Additional Services (online_security, tech_support, online_backup): The absence or non-subscription to these services correlates with higher churn, indicating that customers with more services tend to be more loyal.
-
-## 💡 Strategic Recommendations for Telecom X
-Based on the insights gained from the predictive models, I suggest the following actions for Telecom X:
-
-Focus on New Customers: Implement enhanced welcome programs and proactive follow-ups during the first few months of the contract (tenure), offering support and encouraging subscription to additional services.
-
-Incentivize Long-Term Contracts: Create attractive offers and benefits to encourage customers to migrate from monthly plans to annual or biennial contracts, emphasizing stability and cost-effectiveness.
-
-Optimize 'Electronic Check' Payment Method: Investigate the causes of dissatisfaction associated with "Electronic Check." It may be necessary to improve the user experience with this method or actively promote more convenient and secure alternatives.
-
-Improve Fiber Optic Service Quality: Conduct an in-depth analysis of the fiber optic customer experience. Satisfaction surveys and service quality monitoring can reveal pain points and improvement opportunities.
-
-Promote Value-Added Services: Highlight the value and security of additional services (online security, technical support, backup) to increase adoption and, consequently, customer loyalty.
-
-Review Pricing Structure: Evaluate the competitiveness of plans with high monthly fees, considering offering more flexible packages or discounts for high-spending customers, ensuring that the perceived value justifies the cost.
-
-## 🛠️ Technologies Used
-Python
-
-Pandas
-
-NumPy
-
-Seaborn
-
-Matplotlib
-
-Scikit-learn
-
-Imbalanced-learn (imblearn)
+**Author:** [Dragos Calin](https://www.linkedin.com/in/dragos-calin33/)
+**Repository:** [GitHub](https://github.com/DragosCalin/TelecomX_Churn_Production)

@@ -1,0 +1,30 @@
+defaults:
+  - model: lgbm
+  - data: telecom_v1
+  - features: full
+  - threshold: retention_first
+
+# ── MLflow ────────────────────────────────────────────────────────────
+mlflow:
+  tracking_uri: "mlruns"
+  experiment_name: "TelecomX_Churn"
+
+# ── Cross-Validation ─────────────────────────────────────────────────
+cv:
+  n_splits: 5
+  shuffle: true
+  random_state: 42
+
+# ── Train / Test Split ───────────────────────────────────────────────
+split:
+  test_size: 0.20
+  random_state: 42
+
+# ── Global Seed ──────────────────────────────────────────────────────
+seed: 42
+
+# ── Output Paths ─────────────────────────────────────────────────────
+output:
+  models_dir: "models"
+  artifacts_dir: "models/artifacts"
+  plots_dir: "models/plots"

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telecom X Pipeline: Before vs After</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 40px 20px;
+    min-height: 100vh;
+  }
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #f97316, #ec4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 1rem;
+    margin-bottom: 48px;
+  }
+
+  /* ── Layout ─────────────────────────────────────── */
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  .comparison {
+    display: grid;
+    grid-template-columns: 1fr 60px 1fr;
+    gap: 0;
+    align-items: start;
+  }
+
+  .column-header {
+    text-align: center;
+    padding: 16px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    letter-spacing: 0.5px;
+  }
+  .old-header {
+    background: linear-gradient(135deg, #7f1d1d, #991b1b);
+    border: 1px solid #dc2626;
+  }
+  .new-header {
+    background: linear-gradient(135deg, #14532d, #166534);
+    border: 1px solid #22c55e;
+  }
+  .arrow-header {
+    text-align: center;
+    padding-top: 18px;
+    font-size: 1.5rem;
+  }
+
+  /* ── Steps ──────────────────────────────────────── */
+  .step {
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    position: relative;
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: default;
+  }
+  .step:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+  .step-number {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 28px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-right: 8px;
+  }
+  .step-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    display: inline;
+  }
+  .step-desc {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    line-height: 1.5;
+    padding-left: 36px;
+  }
+
+  /* Old steps */
+  .old .step {
+    background: #1e1b2e;
+    border: 1px solid #3b3556;
+  }
+  .old .step-number {
+    background: #dc2626;
+    color: white;
+  }
+
+  /* New steps */
+  .new .step {
+    background: #0f1f2e;
+    border: 1px solid #1e3a4f;
+  }
+  .new .step-number {
+    background: #22c55e;
+    color: #0f172a;
+  }
+
+  /* NEW badge */
+  .badge-new {
+    display: inline-block;
+    background: #22c55e;
+    color: #0f172a;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+    letter-spacing: 0.5px;
+  }
+
+  /* Arrow column */
+  .arrow-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 80px;
+  }
+  .arrow-line {
+    width: 2px;
+    height: 40px;
+    background: #475569;
+  }
+  .arrow-icon {
+    font-size: 2rem;
+    color: #f97316;
+    margin: 8px 0;
+  }
+
+  /* ── Optuna explainer ───────────────────────────── */
+  .explainer {
+    margin-top: 48px;
+    background: linear-gradient(135deg, #1e1b4b, #172554);
+    border: 1px solid #3730a3;
+    border-radius: 16px;
+    padding: 28px 32px;
+  }
+  .explainer h2 {
+    font-size: 1.3rem;
+    margin-bottom: 16px;
+    color: #a5b4fc;
+  }
+  .explainer p {
+    color: #c7d2fe;
+    line-height: 1.7;
+    margin-bottom: 12px;
+    font-size: 0.92rem;
+  }
+  .explainer .analogy {
+    background: #312e81;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-top: 12px;
+    border-left: 4px solid #818cf8;
+  }
+  .explainer .analogy strong { color: #e0e7ff; }
+
+  /* ── Key metrics ────────────────────────────────── */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-top: 40px;
+  }
+  .metric-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .metric-card .label { color: #94a3b8; font-size: 0.82rem; margin-bottom: 6px; }
+  .metric-card .value { font-size: 1.8rem; font-weight: 700; }
+  .metric-card .value.green { color: #22c55e; }
+  .metric-card .value.orange { color: #f97316; }
+  .metric-card .value.blue { color: #60a5fa; }
+  .metric-card .value.purple { color: #a78bfa; }
+
+  /* ── Footer legend ──────────────────────────────── */
+  .legend {
+    margin-top: 40px;
+    text-align: center;
+    color: #64748b;
+    font-size: 0.82rem;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Telecom X Churn Prediction</h1>
+  <p class="subtitle">From Colab Notebook to Production Pipeline</p>
+
+  <!-- ── Side by Side ─────────────────────────────── -->
+  <div class="comparison">
+
+    <!-- OLD PIPELINE -->
+    <div class="old">
+      <div class="column-header old-header">Before: Notebook (Colab)</div>
+
+      <div class="step">
+        <span class="step-number">1</span>
+        <span class="step-title">Open Notebook</span>
+        <div class="step-desc">Open <code>TelecomX.ipynb</code> in Google Colab. Run cells manually, top to bottom.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">2</span>
+        <span class="step-title">Load CSV</span>
+        <div class="step-desc">Hardcoded file path. <code>pd.read_csv("telecom.csv")</code></div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">3</span>
+        <span class="step-title">Clean Data</span>
+        <div class="step-desc">Drop nulls, fix types, remove duplicates. Rules are scattered across cells with magic numbers.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">4</span>
+        <span class="step-title">EDA (Exploratory Analysis)</span>
+        <div class="step-desc">Charts and value_counts(). Manually discover patterns. Not reusable.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">5</span>
+        <span class="step-title">Train Model</span>
+        <div class="step-desc">One model with default or manually tuned parameters. No systematic search. Train/test split (maybe not stratified).</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">6</span>
+        <span class="step-title">Evaluate</span>
+        <div class="step-desc">Print accuracy, F1, confusion matrix. Fixed 0.5 threshold. No cross-validation.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">7</span>
+        <span class="step-title">Done</span>
+        <div class="step-desc">Model lives in Colab RAM. Close the tab = model is gone. No versioning, no API, no reproducibility.</div>
+      </div>
+    </div>
+
+    <!-- ARROW -->
+    <div class="arrow-col">
+      <div class="arrow-icon">&#10132;</div>
+    </div>
+
+    <!-- NEW PIPELINE -->
+    <div class="new">
+      <div class="column-header new-header">After: Production Pipeline</div>
+
+      <div class="step">
+        <span class="step-number">1</span>
+        <span class="step-title">Configuration</span>
+        <span class="badge-new">HYDRA</span>
+        <div class="step-desc">All settings in YAML files: model params, data paths, thresholds. Zero hardcoded values. Change model with one flag: <code>model=xgboost</code></div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">2</span>
+        <span class="step-title">Load & Clean</span>
+        <div class="step-desc">Same cleaning logic, but config-driven. Rules come from YAML, not scattered cells. Reproducible every time.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">3</span>
+        <span class="step-title">Feature Engineering</span>
+        <span class="badge-new">8 FEATURES</span>
+        <div class="step-desc">Creates derived columns: tenure_group, avg_monthly_charge, total_services, premium_support, streaming_bundle, charge_per_service, is_new_customer, gender_encoded.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">4</span>
+        <span class="step-title">Schema Validation</span>
+        <span class="badge-new">PANDERA</span>
+        <div class="step-desc">Checks data types, ranges, and nulls <em>before</em> training. Catches bad data early instead of crashing mid-training.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">5</span>
+        <span class="step-title">Optuna Tuning</span>
+        <span class="badge-new">AUTO-TUNING</span>
+        <div class="step-desc">Automatically finds the best hyperparameters by trying hundreds of combinations. See explanation below.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">6</span>
+        <span class="step-title">Cross-Validation</span>
+        <span class="badge-new">5-FOLD CV</span>
+        <div class="step-desc">Trains on 5 different splits to get reliable metrics (not just one lucky split). Reports mean &plusmn; std deviation.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">7</span>
+        <span class="step-title">Train Final Model</span>
+        <div class="step-desc">Trains with the best params from Optuna. Supports 4 engines: LightGBM, XGBoost, Random Forest, Logistic Regression.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">8</span>
+        <span class="step-title">Threshold Optimization</span>
+        <span class="badge-new">F2-SCORE</span>
+        <div class="step-desc">Instead of fixed 0.5, finds the optimal cutoff that maximizes catching churners (recall). Business can override.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">9</span>
+        <span class="step-title">Evaluation & Plots</span>
+        <div class="step-desc">Confusion matrix, feature importance, SHAP explainability. All saved as images + logged to MLflow.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">10</span>
+        <span class="step-title">Export & Registry</span>
+        <span class="badge-new">MLFLOW</span>
+        <div class="step-desc">Model + metadata saved as .joblib artifact. Registered in MLflow with version tracking. Every run is logged and comparable.</div>
+      </div>
+
+      <div class="step">
+        <span class="step-number">11</span>
+        <span class="step-title">Serve via API</span>
+        <span class="badge-new">FASTAPI</span>
+        <div class="step-desc">REST API with /predict and /predict/batch endpoints. Any app can call it. Health checks included.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Optuna Explainer ─────────────────────────── -->
+  <div class="explainer">
+    <h2>What is Optuna?</h2>
+    <p>
+      Every ML model has <strong>hyperparameters</strong> &mdash; settings you choose <em>before</em> training that control how the model learns. For example: how many trees to use, how deep each tree goes, the learning rate, etc.
+    </p>
+    <p>
+      In the old notebook, you'd either use defaults or manually try a few values ("let me try 100 trees... now 200..."). This is slow and you might miss the best combination.
+    </p>
+    <p>
+      <strong>Optuna automates this search.</strong> It intelligently tries different combinations (not random &mdash; it learns from previous tries which direction to explore next) and finds the best hyperparameters in minutes.
+    </p>
+    <div class="analogy">
+      <strong>Analogy:</strong> Imagine tuning a radio. The old way = you turn the dial randomly hoping to find the station. Optuna = it listens to the static, figures out which direction has less noise, and zeros in on the clearest frequency automatically.
+    </div>
+    <p style="margin-top: 16px; color: #a5b4fc;">
+      In our pipeline, Optuna runs <strong>50 trials</strong> using 5-fold CV on each, optimizing for F1-score. The best params are then used for the final model.
+    </p>
+  </div>
+
+  <!-- ── Key Metrics ──────────────────────────────── -->
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="label">Holdout Recall</div>
+      <div class="value green">78.1%</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">ROC-AUC</div>
+      <div class="value blue">0.83</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">CV Recall (5-fold)</div>
+      <div class="value orange">71.2%</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">Model Engines</div>
+      <div class="value purple">4</div>
+    </div>
+  </div>
+
+  <p class="legend">Telecom X Customer Churn Prediction &mdash; Production Pipeline v1.0</p>
+</div>
+</body>
+</html>

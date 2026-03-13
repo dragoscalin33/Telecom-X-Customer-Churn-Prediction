@@ -9,7 +9,9 @@ A production-grade machine learning system that predicts customer churn for a te
 ## Pipeline Overview
 
 <p align="center">
-  <img src="docs/pipeline_overview.png" alt="Pipeline: Notebook vs Production" width="700">
+  <a href="https://htmlpreview.github.io/?https://github.com/dragoscalin33/Telecom-X-Customer-Churn-Prediction/blob/main/docs/pipeline_overview.html">
+    <img src="https://img.shields.io/badge/%F0%9F%94%8D_View_Interactive-Pipeline_Diagram-blueviolet?style=for-the-badge" alt="View Pipeline Diagram">
+  </a>
 </p>
 
 ---

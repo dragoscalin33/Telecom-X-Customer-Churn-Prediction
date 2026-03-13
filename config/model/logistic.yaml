@@ -1,0 +1,20 @@
+# Logistic Regression — interpretable linear baseline
+name: "logistic"
+engine: "logistic"
+
+params:
+  C: 1.0
+  penalty: "l2"
+  solver: "lbfgs"
+  max_iter: 1000
+  class_weight: "balanced"
+  random_state: 42
+
+optuna:
+  enabled: false
+  n_trials: 20
+  timeout: 120
+  direction: "maximize"
+  metric: "f1"
+  search_space:
+    C: [0.001, 100.0]

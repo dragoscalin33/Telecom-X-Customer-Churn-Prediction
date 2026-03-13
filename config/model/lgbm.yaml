@@ -1,0 +1,39 @@
+# LightGBM — fast gradient boosting with native categorical support
+name: "lgbm"
+engine: "lightgbm"
+
+# Hyperparameters (defaults — Optuna will search around these)
+params:
+  objective: "binary"
+  metric: "binary_logloss"
+  boosting_type: "gbdt"
+  n_estimators: 500
+  learning_rate: 0.05
+  max_depth: 6
+  num_leaves: 31
+  min_child_samples: 20
+  subsample: 0.8
+  colsample_bytree: 0.8
+  reg_alpha: 0.1
+  reg_lambda: 1.0
+  class_weight: "balanced"
+  random_state: 42
+  verbose: -1
+
+# Optuna hyperparameter search
+optuna:
+  enabled: true
+  n_trials: 50
+  timeout: 600          # seconds
+  direction: "maximize"
+  metric: "f1"         # optimize for F1
+  search_space:
+    n_estimators: [100, 1000]
+    learning_rate: [0.01, 0.3]
+    max_depth: [3, 10]
+    num_leaves: [15, 127]
+    min_child_samples: [5, 50]
+    subsample: [0.6, 1.0]
+    colsample_bytree: [0.6, 1.0]
+    reg_alpha: [0.001, 10.0]
+    reg_lambda: [0.001, 10.0]

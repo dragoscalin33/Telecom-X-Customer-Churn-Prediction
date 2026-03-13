@@ -1,0 +1,37 @@
+# Threshold configuration — retention-first strategy
+#
+# Business rationale: the cost of losing a customer (LTV loss, acquisition
+# cost of replacement) is much higher than the cost of a false positive
+# (offering a retention discount to a customer who would have stayed).
+# Therefore we lower the threshold to maximize Recall.
+
+name: "retention_first"
+
+# Mathematical optimal will be found via F2-score search.
+# Business override applies a lower threshold to catch more churners.
+business_override: 0.40
+
+# Threshold search parameters
+search:
+  metric: "f2"           # F-beta with beta=2 (doubles recall weight)
+  range_min: 0.10
+  range_max: 0.90
+  n_steps: 100
+
+# Risk segmentation for API responses
+segments:
+  low_risk:
+    max_probability: 0.30
+    label: "LOW_RISK"
+    action: "Standard engagement"
+    color: "green"
+  medium_risk:
+    max_probability: 0.60
+    label: "MEDIUM_RISK"
+    action: "Proactive outreach"
+    color: "yellow"
+  high_risk:
+    max_probability: 1.0
+    label: "HIGH_RISK"
+    action: "Urgent retention offer"
+    color: "red"

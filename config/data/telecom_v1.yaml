@@ -1,0 +1,48 @@
+# Data configuration — TelecomX customer dataset v1
+raw_path: "data/raw/TelecomX_datos.csv"
+processed_path: "data/processed/TelecomX_model_base.csv"
+
+# Columns to drop (identifiers and redundant)
+columns_to_drop:
+  - "customerID"
+  - "churn_original"
+
+# Target definition
+target:
+  column: "churn_bin"
+  positive_label: 1
+  negative_label: 0
+
+# Categorical columns (before encoding)
+categorical_raw:
+  - "gender"
+  - "internet_service"
+  - "contract"
+  - "payment_method"
+
+# Binary columns to ensure integer type
+binary_columns:
+  - "senior_citizen"
+  - "partner"
+  - "dependents"
+  - "phone_service"
+  - "multiple_lines"
+  - "online_security"
+  - "online_backup"
+  - "device_protection"
+  - "tech_support"
+  - "streaming_tv"
+  - "streaming_movies"
+  - "paperless_billing"
+
+# Numeric columns
+numeric_columns:
+  - "tenure"
+  - "monthly_charges"
+  - "total_charges"
+  - "daily_charges"
+
+# Data quality thresholds
+quality:
+  max_null_pct: 0.05
+  min_rows: 5000

@@ -1,0 +1,42 @@
+# Feature configuration — full feature set with engineered features
+name: "full"
+
+# Categorical features for models with native categorical support
+categorical:
+  - "internet_service"
+  - "contract"
+  - "payment_method"
+
+# Numerical features (raw + engineered)
+numerical:
+  - "senior_citizen"
+  - "partner"
+  - "dependents"
+  - "tenure"
+  - "phone_service"
+  - "multiple_lines"
+  - "online_security"
+  - "online_backup"
+  - "device_protection"
+  - "tech_support"
+  - "streaming_tv"
+  - "streaming_movies"
+  - "paperless_billing"
+  - "monthly_charges"
+  - "total_charges"
+  - "daily_charges"
+  # engineered
+  - "tenure_group"
+  - "avg_monthly_charge"
+  - "total_services"
+  - "has_premium_support"
+  - "has_streaming_bundle"
+  - "charge_per_service"
+  - "is_new_customer"
+  - "gender_encoded"
+
+# Feature engineering toggles
+engineering:
+  tenure_bins: [0, 12, 24, 48, 72, 999]
+  tenure_labels: [0, 1, 2, 3, 4]   # new, short, medium, long, veteran
+  new_customer_threshold: 6          # months
